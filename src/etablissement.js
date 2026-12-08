@@ -265,7 +265,10 @@ const DEMANDE = {
   deja: ['ok', 'Votre demande nous est déjà parvenue', 'Nous vous écrivons très vite.'],
   email: ['ko', 'Cette adresse e-mail ne semble pas valide', ''],
   champs: ['ko', 'Il manque le nom de l’établissement ou le vôtre', ''],
-  trop: ['ko', 'Beaucoup de demandes en ce moment', 'Réessayez dans une heure.']
+  trop: ['ko', 'Beaucoup de demandes en ce moment', 'Réessayez dans une heure.'],
+  // 2026-12-08 : la base refuse un lien et une adresse jetable (src/demande-filtre.js)
+  lien: ['ko', 'Retirez l’adresse web de votre demande', 'Nous vous répondons par e-mail, sans lien.'],
+  jetable: ['ko', 'Utilisez une adresse e-mail durable', 'Une adresse jetable ne recevrait pas notre réponse.']
 };
 /* La demande d'un professeur particulier (2026-11-13) : ce qui diffère de
    celle d'un établissement — rien de démo ni d'établissement. */

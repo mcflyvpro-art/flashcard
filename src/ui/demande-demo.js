@@ -26,8 +26,18 @@ const chezProf = () => view.name === 'demandeprof';
 const champ = (k, lab, attr = '') => `<label class="dd-ch"><span>${lab}</span>
   <input id="dd-${k}" data-dd="${k}" value="${esc(etat.champs[k] || '')}" ${attr}></label>`;
 
+/* Le piège (2026-12-08) : un champ qu'aucun humain ne voit ni n'atteint au
+   clavier, qu'un robot remplit comme les autres. Rempli, la demande ne part
+   pas et l'écran dit merci comme si de rien n'était : le robot n'apprend
+   rien. Le nom évite tout ce que la saisie automatique d'un navigateur sait
+   remplir (nom, adresse, téléphone, e-mail, organisation). La base, elle,
+   refuse lien et adresse jetable à qui l'appelle sans formulaire
+   (src/demande-filtre.js). */
+const piege = `<div class="dd-piege" aria-hidden="true"><label>Site web
+  <input id="dd-site" name="site_web" data-dd="piege" tabindex="-1" autocomplete="off" value=""></label></div>`;
+
 function formulaireProf(m) {
-  return `<form class="dd-form" id="ddform" autocomplete="on" novalidate>
+  return `<form class="dd-form" id="ddform" autocomplete="on" novalidate>${piege}
       ${champ('nom', 'Votre nom', 'autocomplete="name" maxlength="80" required')}
       ${champ('email', 'E-mail', 'type="email" autocomplete="email" maxlength="120" required spellcheck="false" autocapitalize="none"')}
       ${champ('tel', 'Téléphone', 'type="tel" autocomplete="tel" maxlength="30"')}
@@ -42,7 +52,7 @@ function formulaireProf(m) {
 function formulaire() {
   const m = etat.rep ? messageDemande(etat.rep, chezProf()) : null;
   if (chezProf()) return formulaireProf(m);
-  return `<form class="dd-form" id="ddform" autocomplete="on" novalidate>
+  return `<form class="dd-form" id="ddform" autocomplete="on" novalidate>${piege}
       ${champ('etab', 'Établissement', 'autocomplete="organization" maxlength="120" required')}
       ${champ('ville', 'Ville', 'autocomplete="address-level2" maxlength="80"')}
       ${champ('nom', 'Votre nom', 'autocomplete="name" maxlength="80" required')}
@@ -108,6 +118,8 @@ function demande(c) {
 
 async function envoyer() {
   if (etat.envoi) return;
+  const pris = etat.champs.piege || (document.getElementById('dd-site') || {}).value;
+  if (pris) { etat.rep = 'ok'; etat.fini = true; return repeint(); }   // un robot : rien ne part
   if (!online) { etat.rep = 'reseau'; return repeint(); }
   etat.envoi = true; etat.rep = null; repeint();
   try {

@@ -2,7 +2,7 @@
 // fonction `prevenir`) : tout ce que la demande dit, rien d'injecté, un
 // texte brut avec le HTML, et jamais deux fois la même demande.
 import { describe, expect, it } from 'vitest';
-import { accuseDemande, accuseDemandeProf, alerteDemande, alerteDemandeProf, aPrevenir, aPrevenirProf, envoiBrevo } from '../supabase/functions/_shared/courriels.js';
+import { accuseDemande, accuseDemandeProf, alerteDemande, alerteDemandeProf, aPrevenir, aPrevenirProf, desarme, envoiBrevo } from '../supabase/functions/_shared/courriels.js';
 
 const d = { source: 'demande', etab: 'Lycée Victor Hugo', ville: 'Lyon', contact_nom: 'Claire Martin', contact_fonction: 'Proviseure adjointe',
   contact_email: 'claire@exemple.fr', contact_tel: '', eleves_estimes: 450, message: 'Pour la rentrée <b>2027</b>', cree: '2026-11-02T10:00:00Z', prevenu_le: null };
@@ -74,5 +74,34 @@ describe('la demande d’un professeur particulier', () => {
     expect(aPrevenirProf({ ...d, prevenu_le: '2026-11-13T10:00:05Z' }, t)).toBe(false);
     expect(aPrevenirProf(d, Date.parse('2026-11-13T13:00:00Z'))).toBe(false);
     expect(aPrevenirProf(null, t)).toBe(false);
+  });
+});
+
+/* Jamais un lien livré par nos e-mails (2026-12-08) : un robot remplissait
+   « Demander une démo » pour faire arriver, sous le nom de Mirandola, un lien
+   d'hameçonnage chez l'éditeur. La base refuse les liens ; ici, le second
+   rempart : ni lien cliquable, ni domaine que Gmail transformerait en lien. */
+describe('un lien tapé dans une demande est désarmé', () => {
+  const piege = { ...d, etab: 'Dalidec http://piege.online', ville: 'www.piege.online', contact_nom: 'Bob piege.online',
+    contact_email: 'bob@exemple.fr', message: 'Quel tarif ? Voir la page : https://drshare.online/fr/sw/mirandola' };
+  it('l’alerte, son objet, son texte brut : plus aucun domaine piégé', () => {
+    const c = alerteDemande(piege);
+    for (const t of [c.html, c.texte, c.sujet]) expect(t).not.toMatch(/drshare\.online|piege\.online|\/fr\/sw\//);
+    expect(c.html).not.toMatch(/href="[^"]*(drshare|piege)/);
+    expect(c.html).toContain('[lien retiré : drshare[.]online]');
+    expect(c.texte).toContain('E-mail : bob@exemple.fr');                    // l'adresse, on y répond : intacte
+  });
+  it('l’accusé de réception non plus', () => {
+    const c = accuseDemande(piege);
+    for (const t of [c.html, c.texte, c.sujet]) expect(t).not.toMatch(/piege\.online/);
+  });
+  it('le professeur particulier de même', () => {
+    const c = alerteDemandeProf({ nom: 'Marie www.piege.online', email: 'marie@exemple.fr', message: 'https://drshare.online/x' });
+    for (const t of [c.html, c.texte, c.sujet]) expect(t).not.toMatch(/drshare\.online|piege\.online/);
+  });
+  it('desarme : rien ne change dans une demande honnête', () => {
+    for (const t of ['Lycée Victor Hugo', 'Pour nos 3e, 1/2 journée de 3.5 h ?', 'M. Dupont', ''])
+      expect(desarme(t)).toBe(t);
+    expect(desarme(null)).toBe('');
   });
 });

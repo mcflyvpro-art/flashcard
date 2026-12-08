@@ -35,3 +35,7 @@
 .dd-merci p{margin:0 0 10px;font-size:14.5px;color:var(--ink2)}
 @media (max-width:560px){.dd-form{grid-template-columns:minmax(0,1fr);padding:16px}}
 @media (min-width:900px){.dd{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:center}}
+
+/* le piège à robots (2026-12-08) : hors de l'écran, jamais `display:none`
+   (que certains robots savent sauter) */
+.dd-piege{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}

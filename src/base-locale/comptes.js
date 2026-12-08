@@ -7,6 +7,7 @@
 // comme Supabase Auth refuse un `banned_until` à venir. Branché par
 // e2e/faux-supabase.js devant serveur.js, comme securite.js : la démo sans
 // compte n'a pas d'éditeur, elle ne le charge pas (son poids est compté).
+import { suspecte } from '../demande-filtre.js';
 import { modele } from './classes.js';
 import { userOf } from './serveur.js';
 import { etab, orgDe } from './etablissement.js';
@@ -51,6 +52,8 @@ function demanderEspaceProf(store, b) {
   if (String(b.nom || '').trim().length < 2) return 'champs';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mel)) return 'email';
   if (b.eleves != null && !(b.eleves >= 1 && b.eleves <= 1000)) return 'champs';
+  const louche = suspecte([b.nom, b.tel, b.message], mel);   // 20261208101928
+  if (louche) return louche;
   if (l.some(d => d.email === mel)) return 'deja';
   l.push({ id: 'dp-' + (l.length + 1), nom: String(b.nom).trim(), email: mel, tel: b.tel || '', eleves: b.eleves ?? null,
     message: b.message || '', cree: new Date().toISOString(), traitee_le: null });
@@ -60,6 +63,14 @@ function demanderEspaceProf(store, b) {
 export function repondreComptes(store, { url, headers, body }) {
   const nom = url.pathname.replace('/rest/v1/rpc/', '');
   if (nom === 'demander_espace_prof') return [200, demanderEspaceProf(store, body || {})];
+  /* demander_demo vit dans etablissement.js, que la démo charge ; son refus
+     d'un lien ou d'une adresse jetable (20261208101928) vit ici, que seuls
+     les parcours chargent : la démo ne reçoit jamais de demande d'un
+     inconnu, et la liste des domaines y pesait 300 octets de trop. */
+  if (nom === 'demander_demo') {
+    const b = body || {}, louche = suspecte([b.etab, b.ville, b.contact_nom, b.fonction, b.tel, b.message], b.email);
+    return louche ? [200, louche] : null;
+  }
   if (!url.pathname.startsWith('/rest/v1/rpc/') || !NOMS.includes(nom)) return null;
   const user = userOf(store, { headers });
   return user ? rpcComptes(store, nom, user, body || {}) : [401, { message: 'JWT expired' }];

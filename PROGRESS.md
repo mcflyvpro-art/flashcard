@@ -19,7 +19,12 @@
 CURSEUR   M08.T3 (hors ligne complet) — M05.T4 se lit dans l'onglet Santé ; M22.T5 attend tes secrets GitHub (docs/FIABILITE.md)
 PHASE     P0 — lancement B2C
 FAIT      54 / 148
-DERNIER   2026-11-22 · Une longue définition rétrécit pour tenir en
+DERNIER   2026-12-08 · « Demander une démo » servait à hameçonner
+          l'éditeur (un robot, un lien au bout du message, livré par notre
+          propre e-mail) : la base refuse lien et adresse jetable, un champ
+          piège avale les robots, l'alerte désarme tout lien ; quatre faux
+          établissements effacés.
+          · 2026-11-22 · Une longue définition rétrécit pour tenir en
           entier dans la carte, texte agrandi compris ; au plancher, elle
           défile sous un fondu (ajusterTextes, en hauteur aussi).
           · 2026-11-20 · La séance : le compteur ne grossit plus quand une

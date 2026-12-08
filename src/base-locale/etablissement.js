@@ -363,6 +363,7 @@ export function demanderDemoFaux(store, b) {
   const et = etab(store), mel = String(b.email || '').trim().toLowerCase();
   if (String(b.etab || '').trim().length < 2 || String(b.contact_nom || '').trim().length < 2) return 'champs';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mel)) return 'email';
+  // un lien ou une adresse jetable (20261208101928) : refusés par comptes.js, que la démo ne charge pas
   if (et.orgs.some(o => o.suivi.source === 'demande' && o.suivi.contact_email === mel)) return 'deja';
   const { org } = semerEtablissement(store, { nom: String(b.etab).trim(), ville: b.ville || '', statut: 'prospect', fin: null,
     places: null, sansRef: true });

@@ -76,16 +76,33 @@ export const liste = lignes => `<table role="presentation" cellpadding="0" cells
 const ligne = (k, v) => (v || v === 0 ? `<tr><td style="padding:6px 12px 6px 0;color:#6B675F;white-space:nowrap;vertical-align:top">${esc(k)}</td>`
   + `<td style="padding:6px 0;font-weight:600">${esc(v)}</td></tr>` : '');
 
+/* Désarmer ce qu'un inconnu a tapé (2026-12-08) : un robot remplissait
+   « Demander une démo » pour faire livrer, par cet e-mail même et sous le
+   nom de Mirandola, un lien d'hameçonnage à l'éditeur. La base refuse
+   désormais tout lien (demande_suspecte) ; ici, en second rempart, une
+   adresse web devient « [lien retiré : site[.]online] » et tout nom de
+   domaine perd ses points cliquables (« site[.]online ») : ni le HTML ni
+   les messageries qui transforment un domaine en lien n'en font plus rien.
+   Jamais sur l'adresse e-mail du demandeur : on lui répond. */
+const domaineDe = u => u.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+export const desarme = s => String(s == null ? '' : s)
+  .replace(/\b(?:https?:\/\/|www\.)[^\s<>"'\]]+/gi, u => `[lien retiré : ${domaineDe(u)}]`)
+  .replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,24}\b/gi, d => d.replace(/\./g, '[.]'));
+// la demande entière, désarmée une fois : tout ce qui est texte, sauf les adresses e-mail
+export const desarmee = d => Object.fromEntries(Object.entries(d || {})
+  .map(([k, v]) => [k, typeof v === 'string' && !/email/.test(k) ? desarme(v) : v]));
+
 /* La demande, telle que la fonction la relit (org_suivi et son établissement). */
 export function champsDemande(d) {
   return [
-    ['Établissement', d.etab], ['Ville', d.ville], ['Contact', d.contact_nom], ['Fonction', d.contact_fonction],
-    ['E-mail', d.contact_email], ['Téléphone', d.contact_tel],
+    ['Établissement', d.etab], ['Ville', d.ville], ['Contact', d.contact_nom],
+    ['Fonction', d.contact_fonction], ['E-mail', d.contact_email], ['Téléphone', d.contact_tel],
     ['Élèves', d.eleves_estimes != null ? String(d.eleves_estimes) : '']
   ].filter(([, v]) => v);
 }
 
 export function alerteDemande(d, site = 'https://mirandola.fr') {
+  d = desarmee(d);
   const champs = champsDemande(d);
   const message = d.message ? `<p style="margin:16px 0 0;padding:14px 16px;background:#F6F5F1;border-radius:12px;white-space:pre-wrap">${esc(d.message)}</p>` : '';
   const html = gabarit(`Demande de démo : ${d.etab}`,
@@ -100,6 +117,7 @@ ${message}
 }
 
 export function accuseDemande(d) {
+  d = desarmee(d);
   const prenom = String(d.contact_nom || '').trim().split(/\s+/)[0] || '';
   const html = gabarit('Votre demande est bien arrivée',
     `<p style="margin:0">Bonjour${prenom ? ' ' + esc(prenom) : ''},</p>
@@ -120,6 +138,7 @@ export const champsDemandeProf = d => [
 ].filter(([, v]) => v);
 
 export function alerteDemandeProf(d, site = 'https://mirandola.fr') {
+  d = desarmee(d);
   const champs = champsDemandeProf(d);
   const message = d.message ? `<p style="margin:16px 0 0;padding:14px 16px;background:#F6F5F1;border-radius:12px;white-space:pre-wrap">${esc(d.message)}</p>` : '';
   const html = gabarit(`Professeur particulier : ${d.nom}`,
@@ -134,6 +153,7 @@ ${message}
 }
 
 export function accuseDemandeProf(d) {
+  d = desarmee(d);
   const prenom = String(d.nom || '').trim().split(/\s+/)[0] || '';
   const html = gabarit('Votre demande est bien arrivée',
     `<p style="margin:0">Bonjour${prenom ? ' ' + esc(prenom) : ''},</p>
